@@ -10,7 +10,13 @@
   .picture-field-background {
     @apply [&_*:not(img)]:contents;
     @apply [&_:not(:first-child)]:hidden;
-    @apply absolute size-full [&_img]:size-full [&_img]:object-cover [&_img]:scale-110 [&_img]:filter [&_img]:brightness-50 [&_img]:blur-lg;
+    @apply absolute size-full [&_img]:size-full [&_img]:object-cover;
+  }
+
+  .picture-field-background img {
+    transform: scale(1.1);
+    -webkit-filter: blur(16px) brightness(0.5);
+    filter: blur(16px) brightness(0.5);
   }
 
   .picture-field {
@@ -18,23 +24,28 @@
     justify-content: center;
     @apply [&_*:not(img)]:contents;
     @apply [&_:not(:first-child)]:hidden;
-    @apply relative h-44 sm:h-56 cursor-pointer [&_img]:h-full [&_img]:object-contain [&_img]:hover:filter-none;
+    @apply relative h-44 sm:h-56 cursor-pointer [&_img]:h-full [&_img]:object-contain;
     &[data-nsfw="true"],
     &[data-tags~="nsfw"],
     &[data-tags~="NSFW"],
     &[data-tags~="Nsfw"] {
-      @apply [&_img]:filter [&_img]:blur-lg [&_img]:brightness-50;
+      img {
+        -webkit-filter: blur(16px) brightness(0.5);
+        filter: blur(16px) brightness(0.5);
+      }
     }
     &[data-transition="true"] {
       @apply [&_img]:transition-[filter];
     }
     img[data-nsfw="false"] {
+      -webkit-filter: none;
       filter: none;
     }
   }
 
-  [data-blur-nsfw="false"] .picture-field {
-    @apply [&_img]:filter-none;
+  [data-blur-nsfw="false"] .picture-field img {
+    -webkit-filter: none;
+    filter: none;
   }
 
   .picture-field-container {
@@ -55,8 +66,9 @@
     @apply opacity-0;
   }
 
-  .picture-field:hover {
-    @apply [&_img]:filter-none;
+  .picture-field:hover img {
+    -webkit-filter: none;
+    filter: none;
   }
 
   @media (max-width: 40rem) {

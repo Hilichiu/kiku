@@ -37,7 +37,7 @@
   :root::view-transition-new(modal-fade) {
     animation: var(--animate-modal-in);
   }
-  :root ::part(picture-modal) {
+  :root[data-modal-transition="true"] ::part(picture-modal) {
     view-transition-name: modal-fade;
   }
 

@@ -1,4 +1,5 @@
-import { createMemo, createSignal, For, Match, Switch } from "solid-js";
+import { createEffect, createMemo, createSignal, For, Match, onCleanup, Switch } from "solid-js";
+import type { JSX } from "solid-js/jsx-runtime";
 import { Portal } from "solid-js/web";
 import { parseHtml } from "#/src/lib/dom";
 import { useCollectGlossaryImgs } from "#/src/hooks/glossary";
@@ -9,11 +10,58 @@ import { useCardContext } from "#/src/contexts/CardContext";
 
 export function PictureModal() {
   const { $card, $setCard } = useCardContext();
-  const { $general, isAnkiWeb } = useGeneralContext();
+  const { $general, isAnkiWeb, isAnkiMobile } = useGeneralContext();
   const { $ankiFields } = useAnkiFieldContext();
   const { $setPictureModal } = usePictureModalTransition();
   const [$showAll, $setShowAll] = createSignal(false);
+  const [$mobileStyle, $setMobileStyle] = createSignal<JSX.CSSProperties | undefined>(undefined);
   const collectGlossaryImgs = useCollectGlossaryImgs();
+
+  createEffect(() => {
+    if (!isAnkiMobile || !$card.pictureModal) {
+      $setMobileStyle(undefined);
+      return;
+    }
+
+    const update = () => {
+      const rect = $general.layoutRef?.getBoundingClientRect();
+      const layoutTop = rect ? rect.top + window.scrollY : 0;
+      const layoutLeft = rect ? rect.left + window.scrollX : 0;
+      const contentRect = $general.contentRef?.getBoundingClientRect();
+      const contentHeight = contentRect ? contentRect.height : 0;
+      const vv = window.visualViewport;
+      const width = vv ? vv.width : window.innerWidth;
+      const height = vv ? vv.height : window.innerHeight;
+      const rawTop = (vv ? vv.offsetTop + window.scrollY : window.scrollY) - layoutTop;
+      const maxTop = Math.max(contentHeight - height, 0);
+      const top = Math.min(Math.max(rawTop, 0), maxTop);
+      const left = (vv ? vv.offsetLeft + window.scrollX : window.scrollX) - layoutLeft;
+      $setMobileStyle({
+        top: `${top}px`,
+        left: `${left}px`,
+        width: `${width}px`,
+        height: `${height}px`,
+      });
+    };
+
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    update();
+    const vv = window.visualViewport;
+    window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update, { passive: true });
+    vv?.addEventListener("scroll", update);
+    vv?.addEventListener("resize", update);
+
+    onCleanup(() => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+      vv?.removeEventListener("scroll", update);
+      vv?.removeEventListener("resize", update);
+    });
+  });
 
   const $allPictures = createMemo(() => {
     const pics = new Map<string, string>(); // src -> html
@@ -39,12 +87,13 @@ export function PictureModal() {
     <Portal mount={$general.layoutRef}>
       <div
         part="picture-modal"
-        class="z-40 top-0 left-0 w-full h-full p-4 sm:p-8 bg-black/75 flex flex-col transition-opacity overflow-auto tappable"
+        class="z-40 inset-0 w-full h-full p-4 sm:p-8 bg-black/75 flex flex-col transition-opacity overflow-auto tappable"
         classList={{
-          fixed: !isAnkiWeb,
-          absolute: isAnkiWeb,
+          fixed: !isAnkiWeb && !isAnkiMobile,
+          absolute: isAnkiWeb || isAnkiMobile,
           hidden: !$card.pictureModal,
         }}
+        style={$mobileStyle()}
         on:click={() => $setPictureModal(undefined)}
         on:touchend={(e) => e.stopPropagation()}
       >
@@ -87,8 +136,13 @@ export function PictureModal() {
                       on:touchend={(e) => e.stopPropagation()}
                     >
                       <div
-                        class="absolute inset-0 bg-cover bg-center blur-lg brightness-50 scale-110"
-                        style={{ "background-image": `url("${pic.src}")` }}
+                        class="absolute inset-0 bg-cover bg-center"
+                        style={{
+                          "background-image": `url("${pic.src}")`,
+                          transform: "scale(1.1)",
+                          "-webkit-filter": "blur(16px) brightness(0.5)",
+                          filter: "blur(16px) brightness(0.5)",
+                        }}
                       />
                       <div
                         class="relative z-10 w-full h-full [&_img]:w-full [&_img]:h-full [&_img]:object-contain"

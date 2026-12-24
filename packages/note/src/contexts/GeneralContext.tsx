@@ -43,6 +43,7 @@ type GeneralContextValue = {
   assetsPath: string;
   isAnkiWeb: boolean;
   isAnkiDesktop: boolean;
+  isAnkiMobile: boolean;
   isAnkiDroid: boolean;
   isAnkiDroidOldStudyScreen: boolean;
   isAnkiDroidNewStudyScreen: boolean;
@@ -65,6 +66,7 @@ export function GeneralContextProvider(props: {
   children: JSX.Element;
   isAnkiWeb: boolean;
   isAnkiDesktop: boolean;
+  isAnkiMobile: boolean;
   workerPath: string | undefined;
   templateDataset: RootDataset;
   ankiDroidAPI: AnkiDroidAPI | undefined;
@@ -145,6 +147,7 @@ export function GeneralContextProvider(props: {
         assetsPath: props.assetsPath,
         isAnkiWeb: props.isAnkiWeb,
         isAnkiDesktop: props.isAnkiDesktop,
+        isAnkiMobile: props.isAnkiMobile,
         isAnkiDroid: props.isAnkiDroid,
         isAnkiDroidOldStudyScreen: props.isAnkiDroidOldStudyScreen,
         isAnkiDroidNewStudyScreen: props.isAnkiDroidNewStudyScreen,

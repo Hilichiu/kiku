@@ -28,6 +28,7 @@ export function generateSsrTemplate() {
           aborter={aborter}
           isAnkiWeb={false}
           isAnkiDesktop={false}
+          isAnkiMobile={false}
           workerPath={undefined}
           templateDataset={{}}
           ankiDroidAPI={undefined}
@@ -69,6 +70,7 @@ export function generateSsrTemplate() {
           aborter={aborter}
           isAnkiWeb={false}
           isAnkiDesktop={false}
+          isAnkiMobile={false}
           workerPath={undefined}
           templateDataset={{}}
           ankiDroidAPI={undefined}

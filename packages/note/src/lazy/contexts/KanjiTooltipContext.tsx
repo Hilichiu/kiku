@@ -129,7 +129,7 @@ function KanjiTooltip() {
       computePosition(anchor, tooltip, {
         placement: bp.isAtLeast("sm") ? "bottom-start" : "bottom",
         middleware: [
-          offset({ mainAxis: -5, crossAxis: 0 }),
+          offset({ mainAxis: 6, crossAxis: 0 }),
           flip(),
           shift({ padding: 5 }),
           arrow({
@@ -166,7 +166,7 @@ function KanjiTooltip() {
       <ErrorBoundary fallback={null}>
         <div
           ref={$setTooltipRef}
-          class="absolute z-10 overflow-hidden rounded-lg horizontal-tb text-start tooltip tappable shadow-lg"
+          class="absolute z-10 rounded-lg horizontal-tb text-start tooltip tappable shadow-lg"
           tabindex={0}
           on:mouseenter={onActiveTooltip}
           on:mouseleave={onInactiveTooltip}
@@ -181,13 +181,14 @@ function KanjiTooltip() {
         >
           <div
             ref={$setArrowRef}
-            class="absolute bg-base-content-faint size-8 rotate-45 z-20 -translate-y-6"
+            class="absolute bg-base-content-faint size-3 z-0 pointer-events-none"
             style={{
               left: `${$position.arrowX}px`,
               top: `${$position.arrowY}px`,
               right: "",
               bottom: "",
-              ...($position.staticSide ? { [$position.staticSide]: "-4px" } : {}),
+              transform: "rotate(45deg)",
+              ...($position.staticSide ? { [$position.staticSide]: "-6px" } : {}),
             }}
           ></div>
 

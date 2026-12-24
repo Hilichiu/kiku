@@ -80,6 +80,7 @@ export abstract class KikuHost extends HTMLElement {
     initialDarkMode = document.body?.classList.contains("nightMode"),
     isAnkiWeb = false,
     isAnkiDesktop = typeof pycmd !== "undefined",
+    isAnkiMobile = false,
     isAnkiDroidOldStudyScreen = false,
     isAnkiDroidNewStudyScreen = false,
     isAnkiDroid = false,
@@ -99,6 +100,7 @@ export abstract class KikuHost extends HTMLElement {
         initialDarkMode?: boolean;
         isAnkiWeb?: boolean;
         isAnkiDesktop?: boolean;
+        isAnkiMobile?: boolean;
         isAnkiDroidOldStudyScreen?: boolean;
         isAnkiDroidNewStudyScreen?: boolean;
         isAnkiDroid?: boolean;
@@ -129,6 +131,7 @@ export abstract class KikuHost extends HTMLElement {
             aborter={aborter}
             isAnkiWeb={isAnkiWeb}
             isAnkiDesktop={isAnkiDesktop}
+            isAnkiMobile={isAnkiMobile}
             workerPath={workerPath}
             templateDataset={rootDataset ?? {}}
             ankiDroidAPI={ankiDroidAPI}
@@ -289,6 +292,7 @@ export class KikuHostAnki extends KikuHost {
       cacheStore: globalThis.KIKU,
       assetsPath: this.assetsPath,
       isAnkiWeb: env.isAnkiWeb,
+      isAnkiMobile: env.isAnkiMobile,
       rootDataset,
       styleTags: this.styleTags,
       isAnkiDroidOldStudyScreen: env.isAnkiDroidOldStudyScreen,
@@ -323,6 +327,9 @@ export class KikuHostAnki extends KikuHost {
 
   getEnv() {
     const isAnkiDesktop = typeof pycmd !== "undefined";
+    const isAnkiMobile =
+      document.documentElement.classList.contains("iphone") ||
+      document.documentElement.classList.contains("ipad");
     const isAnkiWeb = window.location.origin.includes("ankiuser.net");
     const isAnkiDroidOldStudyScreen =
       typeof AnkiDroidJS !== "undefined" &&
@@ -335,6 +342,7 @@ export class KikuHostAnki extends KikuHost {
     const isAnkiDroid = document.documentElement.classList.contains("android");
     return {
       isAnkiDesktop,
+      isAnkiMobile,
       isAnkiWeb,
       isAnkiDroidOldStudyScreen,
       isAnkiDroidNewStudyScreen,

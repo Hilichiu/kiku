@@ -96,7 +96,17 @@ export function usePictureModalTransition() {
   const startViewTransition = useViewTransition();
 
   function $setPictureModal(img: string | undefined) {
-    startViewTransition(() => $setCard("pictureModal", img));
+    startViewTransition(() => $setCard("pictureModal", img), {
+      beforeCallback() {
+        document.documentElement.dataset.modalTransition = "true";
+      },
+    })
+      ?.finished.then(() => {
+        document.documentElement.removeAttribute("data-modal-transition");
+      })
+      .catch(() => {
+        document.documentElement.removeAttribute("data-modal-transition");
+      });
   }
 
   return { $setPictureModal };
