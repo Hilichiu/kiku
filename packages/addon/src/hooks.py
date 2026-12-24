@@ -5,6 +5,26 @@ from .export_notes import export_notes_json
 _toolbar_state = None
 
 
+def _is_auto_hide_top_bar() -> bool:
+    if not mw or not getattr(mw, "pm", None):
+        return False
+    hide_top_bar = getattr(mw.pm, "hide_top_bar", None)
+    if callable(hide_top_bar):
+        try:
+            return bool(hide_top_bar())
+        except Exception:
+            return False
+    return False
+
+
+def _activate_layouts(tb):
+    layout = tb.parentWidget().layout() if tb.parentWidget() else None
+    if layout:
+        layout.activate()
+    if mw and mw.mainLayout:
+        mw.mainLayout.activate()
+
+
 def _hide_toolbar():
     global _toolbar_state
     tb = mw.toolbar.web if mw and mw.toolbar else None
@@ -13,14 +33,10 @@ def _hide_toolbar():
         tb.setMinimumHeight(0)
         tb.setMaximumHeight(0)
         tb.hide()
-        layout = tb.parentWidget().layout() if tb.parentWidget() else None
-        if layout:
-            layout.activate()
-        if mw.mainLayout:
-            mw.mainLayout.activate()
+        _activate_layouts(tb)
 
 
-def _restore_toolbar(*_args):
+def _restore_toolbar(*_args, force_show: bool = False):
     global _toolbar_state
     tb = mw.toolbar.web if mw and mw.toolbar else None
     if _toolbar_state is not None and tb is not None:
@@ -28,12 +44,18 @@ def _restore_toolbar(*_args):
         _toolbar_state = None
         tb.setMinimumHeight(min_h)
         tb.setMaximumHeight(max_h)
-        tb.show()
-        layout = tb.parentWidget().layout() if tb.parentWidget() else None
-        if layout:
-            layout.activate()
-        if mw.mainLayout:
-            mw.mainLayout.activate()
+        should_stay_hidden = (
+            not force_show and getattr(mw, "state", None) == "review" and _is_auto_hide_top_bar()
+        )
+        if should_stay_hidden:
+            tb.hide()
+        else:
+            tb.show()
+        _activate_layouts(tb)
+
+
+def _on_reviewer_will_end():
+    _restore_toolbar(force_show=True)
 
 
 def on_js_message(handled, message, _context):
@@ -57,4 +79,4 @@ def register_hooks():
     addHook("profileLoaded", on_profile_loaded)
     gui_hooks.webview_did_receive_js_message.append(on_js_message)
     gui_hooks.reviewer_did_show_question.append(_restore_toolbar)
-    gui_hooks.reviewer_will_end.append(_restore_toolbar)
+    gui_hooks.reviewer_will_end.append(_on_reviewer_will_end)
