@@ -10,12 +10,19 @@ import { useCardContext } from "#/src/contexts/CardContext";
 
 export function PictureModal() {
   const { $card, $setCard } = useCardContext();
-  const { $general, isAnkiWeb, isAnkiMobile } = useGeneralContext();
+  const { $general, isAnkiWeb, isAnkiMobile, isAnkiDesktop } = useGeneralContext();
   const { $ankiFields } = useAnkiFieldContext();
   const { $setPictureModal } = usePictureModalTransition();
   const [$showAll, $setShowAll] = createSignal(false);
   const [$mobileStyle, $setMobileStyle] = createSignal<JSX.CSSProperties | undefined>(undefined);
+  const $isOpen = createMemo(() => Boolean($card.pictureModal));
   const collectGlossaryImgs = useCollectGlossaryImgs();
+
+  createEffect(() => {
+    if (!isAnkiDesktop || typeof pycmd === "undefined" || !$isOpen()) return;
+    pycmd("kiku:modal:open");
+    onCleanup(() => pycmd("kiku:modal:close"));
+  });
 
   createEffect(() => {
     if (!isAnkiMobile || !$card.pictureModal) {
