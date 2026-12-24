@@ -104,13 +104,17 @@ export function PictureModal() {
         on:click={() => $setPictureModal(undefined)}
         on:touchend={(e) => e.stopPropagation()}
       >
-        <div class="flex justify-end items-center mb-4 sticky top-0 rounded-lg z-10">
+        <div
+          class="z-10"
+          classList={{
+            hidden: $allPictures().length < 2,
+            "absolute top-4 right-4 sm:top-8 sm:right-8": !$showAll(),
+            "flex justify-end items-center mb-4 sticky top-0 rounded-lg": $showAll(),
+          }}
+        >
           <button
             type="button"
             class="btn btn-sm btn-neutral"
-            classList={{
-              hidden: $allPictures().length < 2,
-            }}
             on:click={(e) => {
               e.stopPropagation();
               $setShowAll((prev) => !prev);
@@ -121,11 +125,11 @@ export function PictureModal() {
           </button>
         </div>
 
-        <div class="flex-1 flex justify-center items-center">
+        <div class="flex-1 min-h-0 flex justify-center items-center">
           <Switch>
             <Match when={!$showAll()}>
               <div
-                class="transition-all [&_img]:max-h-[85vh] sm:[&_img]:max-h-[95vh] [&_*:not(img)]:contents"
+                class="transition-all w-full h-full flex justify-center items-center [&_img]:max-w-full [&_img]:max-h-full [&_img]:object-contain [&_*:not(img)]:contents"
                 innerHTML={$card.pictureModal ?? ""}
               ></div>
             </Match>
