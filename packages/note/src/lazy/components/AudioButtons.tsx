@@ -80,28 +80,37 @@ export function AudioButtons(props: { position: 1 | 2 }) {
       return;
     }
 
+    let hasInitialized = false;
     const update = () => {
+      const vv = window.visualViewport;
+      if (hasInitialized && vv && vv.scale > 1.01) return;
+
       const rect = $general.layoutRef?.getBoundingClientRect();
       const layoutTop = rect ? rect.top + window.scrollY : 0;
-      const layoutLeft = rect ? rect.left + window.scrollX : 0;
-      const contentRect = $general.contentRef?.getBoundingClientRect();
-      const contentHeight = contentRect ? contentRect.height : 0;
-      const vv = window.visualViewport;
-      const viewportHeight = vv ? vv.height : window.innerHeight;
-      const viewportBottom = vv
-        ? vv.offsetTop + vv.height + window.scrollY
-        : window.scrollY + window.innerHeight;
-      const viewportLeft = vv ? vv.offsetLeft + window.scrollX : window.scrollX;
+      const contentHeight = $general.contentRef?.offsetHeight ?? 0;
+      const isZoomed = Boolean(vv && vv.scale > 1.01);
+      const viewportHeight = isZoomed
+        ? document.documentElement.clientHeight || window.innerHeight
+        : vv
+          ? vv.height
+          : window.innerHeight;
+      const viewportBottom = isZoomed
+        ? window.scrollY + viewportHeight
+        : vv
+          ? vv.offsetTop + vv.height + window.scrollY
+          : window.scrollY + window.innerHeight;
       const elHeight = $containerRef()?.offsetHeight ?? 32;
       const bottomOffset = 16;
+      const leftOffset = 16;
       const rawTop = viewportBottom - layoutTop - elHeight - bottomOffset;
       const maxTop = Math.max(
         contentHeight - elHeight - bottomOffset,
         viewportHeight - layoutTop - elHeight - bottomOffset,
       );
+      hasInitialized = true;
       $setMobileStyle({
-        top: `${Math.min(rawTop, maxTop)}px`,
-        left: `${viewportLeft - layoutLeft + 16}px`,
+        top: `${Math.min(Math.max(rawTop, 0), maxTop)}px`,
+        left: `${leftOffset}px`,
         bottom: "auto",
       });
     };

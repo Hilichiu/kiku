@@ -4,7 +4,6 @@ import { isHtmlEffectivelyEmpty, parseHtml, removeBrInsideStyleTag } from "#/src
 import { useAnkiFieldContext } from "#/src/contexts/AnkiFieldsContext";
 import { useConfigContext } from "#/src/contexts/ConfigContext";
 import { DefinitionPictureSection } from "./DefinitionPictureSection";
-import { ExternalLinks } from "./ExternalLinks";
 
 export function Definition() {
   const [$modalRef, $setModalRef] = createSignal<HTMLDialogElement>();
@@ -173,9 +172,6 @@ export function Definition() {
                 />
               </div>
             )}
-          </div>
-          <div class="flex justify-end mt-2 gap-2">
-            <ExternalLinks />
           </div>
         </div>
       </Show>

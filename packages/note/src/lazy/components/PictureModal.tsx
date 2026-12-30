@@ -30,22 +30,39 @@ export function PictureModal() {
       return;
     }
 
+    const getDocumentOffset = (el: HTMLElement | undefined) => {
+      let top = 0;
+      let left = 0;
+      let curr: HTMLElement | null = el ?? null;
+      while (curr) {
+        top += curr.offsetTop;
+        left += curr.offsetLeft;
+        curr = curr.offsetParent as HTMLElement | null;
+      }
+      return { top, left };
+    };
+
+    let hasInitialized = false;
     const update = () => {
-      const rect = $general.layoutRef?.getBoundingClientRect();
-      const layoutTop = rect ? rect.top + window.scrollY : 0;
-      const layoutLeft = rect ? rect.left + window.scrollX : 0;
-      const contentRect = $general.contentRef?.getBoundingClientRect();
-      const contentHeight = contentRect ? contentRect.height : 0;
       const vv = window.visualViewport;
-      const width = vv ? vv.width : window.innerWidth;
-      const height = vv ? vv.height : window.innerHeight;
-      const rawTop = (vv ? vv.offsetTop + window.scrollY : window.scrollY) - layoutTop;
+      if (hasInitialized && vv && vv.scale > 1.01) return;
+
+      const layoutOffset = getDocumentOffset($general.layoutRef);
+      const contentHeight = $general.contentRef?.offsetHeight ?? 0;
+      const isZoomed = Boolean(vv && vv.scale > 1.01);
+      const width = document.documentElement.clientWidth || window.innerWidth;
+      const height = isZoomed
+        ? document.documentElement.clientHeight || window.innerHeight
+        : vv
+          ? vv.height
+          : window.innerHeight;
+      const rawTop = window.scrollY - layoutOffset.top;
       const maxTop = Math.max(contentHeight - height, 0);
       const top = Math.min(Math.max(rawTop, 0), maxTop);
-      const left = (vv ? vv.offsetLeft + window.scrollX : window.scrollX) - layoutLeft;
+      hasInitialized = true;
       $setMobileStyle({
         top: `${top}px`,
-        left: `${left}px`,
+        left: "0px",
         width: `${width}px`,
         height: `${height}px`,
       });

@@ -93,9 +93,14 @@ export function useThemeTransition() {
 
 export function usePictureModalTransition() {
   const { $setCard } = useCardContext();
+  const { isAnkiMobile } = useGeneralContext();
   const startViewTransition = useViewTransition();
 
   function $setPictureModal(img: string | undefined) {
+    if (isAnkiMobile && window.visualViewport && window.visualViewport.scale > 1.01) {
+      $setCard("pictureModal", img);
+      return;
+    }
     startViewTransition(() => $setCard("pictureModal", img), {
       beforeCallback() {
         document.documentElement.dataset.modalTransition = "true";

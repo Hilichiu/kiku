@@ -20,11 +20,22 @@ Custom patches maintained on this fork for **AnkiMobile 26.10.3 (iOS 26)** and *
   - `packages/note/src/lazy/contexts/KanjiTooltipContext.tsx`
 
 ### 2. macOS Anki Desktop (`fix/macos-hide-toolbar-on-modal`)
-- **Hide top toolbar when image modal opens:** Sends `pycmd("kiku:modal:open")` / `pycmd("kiku:modal:close")` from `PictureModal.tsx` on Anki Desktop, and handles them in the `Kiku Note Manager` add-on (`hooks.py`) by collapsing `mw.toolbar.web` (and restoring it on close, card change, or leaving review):
+- **Hide top toolbar when image modal opens:** Sends `pycmd("kiku:modal:open")` / `pycmd("kiku:modal:close")` from `PictureModal.tsx` on Anki Desktop, and handles them in the `Kiku Note Manager` add-on (`hooks.py`) by collapsing `mw.toolbar.web` (and restoring it on close, card change, or leaving review). Respects Anki's **auto-hide top bar** setting so the toolbar stays hidden after closing the modal during review:
   - `packages/note/src/lazy/components/PictureModal.tsx`
   - `packages/addon/src/hooks.py`
 
-> **Safe for other platforms:** All AnkiMobile JS positioning is gated behind `isAnkiMobile`, and the toolbar toggle is gated behind `isAnkiDesktop`. AnkiDroid behavior is unchanged.
+### 3. Additional Fixes & Customizations (on `fix/macos-hide-toolbar-on-modal`)
+- **Symmetrical image modal centering:** Floated the **"All images"** button in the top-right corner when viewing a single image and hid its wrapper when there are fewer than 2 images (removing the empty `mb-4` gap). Switched the single image container to `flex-1 min-h-0` + `w-full h-full` with `max-w-full max-h-full object-contain` so top and bottom margins match cleanly inside `p-4 sm:p-8`:
+  - `packages/note/src/lazy/components/PictureModal.tsx`
+- **AnkiMobile pinch-zoom fixes (`isAnkiMobile` only):**
+  - Switched `PictureModal` to unscaled layout-viewport dimensions (`document.documentElement.clientWidth` / `clientHeight`, `left: "0px"`, `window.scrollY` clamped to `[0, contentHeight - height]`) using a pure `offsetTop`/`offsetLeft` DOM walk (`getDocumentOffset`), and skipped scroll/resize repositioning while `visualViewport.scale > 1.01` after initial open. Fixes infinite horizontal panning, wrong initial offset, and the "zoomed-out" modal box when opening while zoomed in.
+  - Skipped `document.startViewTransition` in `usePictureModalTransition` on AnkiMobile when `visualViewport.scale > 1.01` to avoid stuck zoomed snapshots and blank bottom strips on close.
+  - Applied the same `hasInitialized` + `visualViewport.scale > 1.01` guard and unscaled layout-viewport fallback (`left: "16px"`) to floating `AudioButtons` so flipping a card while zoomed or panning around doesn't displace the play button.
+  - Files: `packages/note/src/lazy/components/PictureModal.tsx`, `packages/note/src/lazy/components/AudioButtons.tsx`, `packages/note/src/hooks/transition.ts`
+- **Removed bottom-right external link icons (JPDB, Jisho, Google):**
+  - `packages/note/src/lazy/components/Definition.tsx`
+
+> **Safe for other platforms:** All AnkiMobile JS positioning and zoom guards are gated behind `isAnkiMobile`, and the toolbar toggle is gated behind `isAnkiDesktop`. AnkiDroid positioning/zoom behavior is unchanged.
 
 ---
 
@@ -64,8 +75,8 @@ Output files are written to `packages/note/dist/`:
 ---
 
 ## How to Verify
-- **AnkiMobile:** Open **Kiku Settings** (gear icon) and check the commit hash under the **菊** logo. Tap an image (blur background + centered modal), switch to a long dictionary (audio button stays pinned), tap a kanji (small arrow), and check **Browse → Edit → Preview** (no infinite scroll).
-- **macOS:** Click an image during review—the top toolbar hides while the modal is open and reappears when closed.
+- **AnkiMobile:** Open **Kiku Settings** (gear icon) and check the commit hash under the **菊** logo. Tap an image (blur background + centered modal), pinch-zoom and pan inside the modal, zoom in before opening/closing the modal, zoom in before flipping a card (audio button stays pinned), switch to a long dictionary (no bottom-right external link icons), tap a kanji (small arrow), and check **Browse → Edit → Preview** (no infinite scroll).
+- **macOS:** Click an image during review—the top toolbar hides while the modal is open and reappears (or stays hidden if auto-hide is enabled) when closed, and top/bottom modal margins are even.
 
 ## Notes
 - **Generate notes cache** in `Kiku Note Manager` is safe to run and will **not** overwrite these fixes.
