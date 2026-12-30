@@ -34,6 +34,11 @@ Custom patches maintained on this fork for **AnkiMobile 26.10.3 (iOS 26)** and *
   - Files: `packages/note/src/lazy/components/PictureModal.tsx`, `packages/note/src/lazy/components/AudioButtons.tsx`, `packages/note/src/hooks/transition.ts`
 - **Removed bottom-right external link icons (JPDB, Jisho, Google):**
   - `packages/note/src/lazy/components/Definition.tsx`
+- **English IPA pronunciation in `PitchPosition`:** On English cards (Latin text with no hiragana, katakana, or kanji in `Expression`), parses IPA entries from `PitchPosition` (`<li>`, `<div>`, `<p>`, `<br>`, or plain-text lines), keeps only the US pronunciation when present (falling back to remaining entries if no US entry exists), strips flag emojis and wrapping accent labels (e.g., `(🇺🇸) /dræb/` → `/dræb/`), deduplicates, and renders them centered in the existing `.pitch-field` slot below the word with `flex-wrap` support:
+  - `packages/note/src/hooks/pitch.ts`
+  - `packages/note/src/lazy/components/Pitches.tsx`
+  - `packages/note/src/styles/components.css`
+  - `packages/note/src/hooks/pitch.test.ts`
 
 > **Safe for other platforms:** All AnkiMobile JS positioning and zoom guards are gated behind `isAnkiMobile`, and the toolbar toggle is gated behind `isAnkiDesktop`. AnkiDroid positioning/zoom behavior is unchanged.
 

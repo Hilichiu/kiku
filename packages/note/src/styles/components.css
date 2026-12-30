@@ -99,6 +99,8 @@
     display: none;
     &[data-has-pitch="true"] {
       display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
     }
   }
 

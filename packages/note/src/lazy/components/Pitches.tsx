@@ -7,14 +7,27 @@ import { useGeneralContext } from "#/src/contexts/GeneralContext";
 import { usePitch } from "#/src/hooks/pitch";
 
 export function Pitches() {
-  const { $pitchInfos } = usePitch();
+  const { $pitchInfos, $ipaEntries } = usePitch();
 
   return (
-    <For each={$pitchInfos()}>
-      {(pitchInfo, index) => {
-        return <Pitch pitchInfo={pitchInfo} index={index()} />;
-      }}
-    </For>
+    <Show
+      when={$pitchInfos().length > 0}
+      fallback={
+        <For each={$ipaEntries()}>
+          {(entry) => (
+            <div class="text-base-content-calm font-normal animate-fade-in-sm whitespace-nowrap">
+              {entry}
+            </div>
+          )}
+        </For>
+      }
+    >
+      <For each={$pitchInfos()}>
+        {(pitchInfo, index) => {
+          return <Pitch pitchInfo={pitchInfo} index={index()} />;
+        }}
+      </For>
+    </Show>
   );
 }
 

@@ -1,6 +1,6 @@
 import { JSDOM } from "jsdom";
 import { beforeAll, describe, expect, it } from "vitest";
-import { extractPitchNumbers } from "./pitch";
+import { extractIpaEntries, extractPitchNumbers, isEnglishExpression } from "./pitch";
 
 beforeAll(() => {
   const dom = new JSDOM();
@@ -67,5 +67,46 @@ describe("extractPitchNumbers", () => {
   it("should ignore large numbers that are likely not pitch accents (e.g., years)", () => {
     const html = "アクセント辞典 (2024): 0, 2";
     expect(extractPitchNumbers(html)).toEqual([0, 2]);
+  });
+});
+
+describe("isEnglishExpression", () => {
+  it("should detect English words and phrases", () => {
+    expect(isEnglishExpression("drab")).toBe(true);
+    expect(isEnglishExpression("break a leg")).toBe(true);
+    expect(isEnglishExpression("<b>drab</b>")).toBe(true);
+  });
+
+  it("should return false for Japanese, mixed, and empty strings", () => {
+    expect(isEnglishExpression("けたたましい")).toBe(false);
+    expect(isEnglishExpression("城壁")).toBe(false);
+    expect(isEnglishExpression("OCRオーバーレイ")).toBe(false);
+    expect(isEnglishExpression("")).toBe(false);
+  });
+});
+
+describe("extractIpaEntries", () => {
+  it("should keep only the US pronunciation and strip flags", () => {
+    const html = `<ul><li>(🇬🇧) /kʌlə/</li><li>(🇺🇸) /kʌlɚ/</li></ul>`;
+    expect(extractIpaEntries(html)).toEqual(["/kʌlɚ/"]);
+  });
+
+  it("should handle <br>-separated and div-wrapped entries", () => {
+    expect(extractIpaEntries("(🇺🇸) /dræb/<br>(🇬🇧) /dræb/")).toEqual(["/dræb/"]);
+    expect(extractIpaEntries("<div>(🇬🇧) /kʌlə/</div><div>(🇺🇸) /kʌlɚ/</div>")).toEqual([
+      "/kʌlɚ/",
+    ]);
+  });
+
+  it("should deduplicate entries and handle empty input", () => {
+    const html = `<ul><li>(🇺🇸) /dræb/</li><li>(🇺🇸) /dræb/</li></ul>`;
+    expect(extractIpaEntries(html)).toEqual(["/dræb/"]);
+    expect(extractIpaEntries("")).toEqual([]);
+  });
+
+  it("should handle text labels (US/UK/AU) and keep non-US fallback when no US entry exists", () => {
+    const html = `<ul><li>(AU) /dræb/</li><li>(UK) /dræb/</li><li>(US) /dræb/</li></ul>`;
+    expect(extractIpaEntries(html)).toEqual(["/dræb/"]);
+    expect(extractIpaEntries("<ul><li>(🇬🇧) /kʌlə/</li></ul>")).toEqual(["/kʌlə/"]);
   });
 });
