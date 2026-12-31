@@ -170,11 +170,16 @@ function Page() {
 
             <input
               type="text"
-              class="input flex-1"
+              class="input flex-1 tappable"
               disabled={$kanjiPage.tab !== "kanji"}
               placeholder="Search"
               value={$search()}
               on:keydown={(e) => e.stopPropagation()}
+              on:touchend={(e) => e.stopPropagation()}
+              on:click={(e) => {
+                e.stopPropagation();
+                (e.currentTarget as HTMLInputElement).focus();
+              }}
               on:input={(e) => {
                 $setSearch((e.target as HTMLInputElement).value);
               }}

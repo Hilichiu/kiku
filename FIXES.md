@@ -39,6 +39,10 @@ Replaced the oversized `size-8 -translate-y-6` rotated square with a `size-3` (`
 Added an unlayered `.tooltip[data-tip]::before { content: attr(data-tip); }` rule so iOS/WebKit renders tooltip text directly instead of failing to resolve `attr()` through Tailwind v4's `--tw-content` custom property (which previously produced an empty pill):
 - `packages/note/src/styles/main.css`
 
+### Same Kanji `Search` Input
+Added `tappable`, `on:touchend={(e) => e.stopPropagation()}`, and `on:click` (stopping propagation and calling `.focus()`) to the `<input placeholder="Search">` so AnkiMobile's tap-zone handler doesn't intercept taps on the search box:
+- `packages/note/src/lazy/components/KanjiPage.tsx`
+
 ---
 
 ## 2. macOS Anki Desktop & Add-on (`Kiku Note Manager`)
@@ -90,7 +94,7 @@ On English cards (Latin text with no hiragana, katakana, or kanji in `Expression
 | Area | Files |
 | --- | --- |
 | Note UI & Styling | `packages/note/src/index.tsx`, `packages/note/script/generate-ssr-template.tsx`, `packages/note/src/contexts/GeneralContext.tsx`, `packages/note/src/styles/base.css`, `packages/note/src/styles/components.css`, `packages/note/src/styles/main.css` |
-| Note Components & Hooks | `packages/note/src/hooks/pitch.ts`, `packages/note/src/hooks/pitch.test.ts`, `packages/note/src/hooks/transition.ts`, `packages/note/src/lazy/components/AudioButtons.tsx`, `packages/note/src/lazy/components/Definition.tsx`, `packages/note/src/lazy/components/PictureModal.tsx`, `packages/note/src/lazy/components/Pitches.tsx`, `packages/note/src/lazy/contexts/KanjiTooltipContext.tsx` |
+| Note Components & Hooks | `packages/note/src/hooks/pitch.ts`, `packages/note/src/hooks/pitch.test.ts`, `packages/note/src/hooks/transition.ts`, `packages/note/src/lazy/components/AudioButtons.tsx`, `packages/note/src/lazy/components/Definition.tsx`, `packages/note/src/lazy/components/KanjiPage.tsx`, `packages/note/src/lazy/components/PictureModal.tsx`, `packages/note/src/lazy/components/Pitches.tsx`, `packages/note/src/lazy/contexts/KanjiTooltipContext.tsx` |
 | Desktop Add-on | `packages/addon/config.json`, `packages/addon/src/export_notes.py`, `packages/addon/src/hooks.py` |
 
 ---
@@ -137,7 +141,7 @@ Output files are written to `packages/note/dist/`:
 ---
 
 ## How to Verify
-- **AnkiMobile:** Open **Kiku Settings** (gear icon), check the commit hash under the **菊** logo, and tap an `(i)` info icon (tooltip text displays properly). Tap an image (blur background + centered modal), pinch-zoom and pan inside the modal, zoom in before opening/closing the modal, zoom in before flipping a card (audio button stays pinned), check a long dictionary (no bottom-right external links), tap a kanji (small arrow), and check **Browse → Edit → Preview** (no infinite scroll).
+- **AnkiMobile:** Open **Kiku Settings** (gear icon), check the commit hash under the **菊** logo, and tap an `(i)` info icon (tooltip text displays properly). Open the **Same Kanji** page and tap the **Search** box (keyboard opens and filters results). Tap an image (blur background + centered modal), pinch-zoom and pan inside the modal, zoom in before opening/closing the modal, zoom in before flipping a card (audio button stays pinned), check a long dictionary (no bottom-right external links), tap a kanji (small arrow), and check **Browse → Edit → Preview** (no infinite scroll).
 - **English IPA cards:** Confirm US IPA renders cleanly without flags, accent labels, or Yomitan dictionary titles.
 - **macOS toolbar:** Click an image during review—the top toolbar hides while the modal is open and reappears (or stays hidden if auto-hide is enabled) when closed, with even top/bottom modal margins.
 - **Sync auto-export:** After restarting Anki Desktop, press **Sync** once (no popup appears) and confirm `_kiku_notes_manifest.json` contains `"sourceFingerprint"`. Syncing again without editing notes leaves its modification timestamp unchanged; editing a note and syncing updates it silently.
