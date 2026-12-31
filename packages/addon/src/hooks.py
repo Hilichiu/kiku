@@ -1,6 +1,6 @@
 from aqt import gui_hooks, mw
 from anki.hooks import addHook
-from .export_notes import export_notes_json
+from .export_notes import export_notes_if_changed, export_notes_json
 
 _toolbar_state = None
 
@@ -75,8 +75,19 @@ def on_profile_loaded():
         export_notes_json()
 
 
+def on_sync_will_start():
+    """Silently refresh notes cache before syncing if notes changed."""
+    if not mw or not mw.col:
+        return
+    try:
+        export_notes_if_changed(mw.col)
+    except Exception as e:
+        print(f"[Kiku] Failed to auto-export notes before sync: {e}")
+
+
 def register_hooks():
     addHook("profileLoaded", on_profile_loaded)
+    gui_hooks.sync_will_start.append(on_sync_will_start)
     gui_hooks.webview_did_receive_js_message.append(on_js_message)
     gui_hooks.reviewer_did_show_question.append(_restore_toolbar)
     gui_hooks.reviewer_will_end.append(_on_reviewer_will_end)

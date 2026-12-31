@@ -1,5 +1,6 @@
 {
   "export_notes_chunk_count": 10,
   "export_notes_show_progress": true,
-  "export_notes_run_on_start": false
+  "export_notes_run_on_start": false,
+  "export_notes_on_sync": true
 }

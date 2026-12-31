@@ -8,15 +8,46 @@ import json, os, gzip, time
 from datetime import datetime
 
 
-def export_notes_background(col: Collection) -> tuple[str, bool]:
-    """Runs in background thread; returns (message, show_progress)."""
+def get_notes_fingerprint(col: Collection, chunk_count: int) -> list[int]:
+    """Return a fast SQLite fingerprint covering note adds, edits, deletes, and chunk count."""
+    db = col.db
+    if not db:
+        return [0, 0, 0, chunk_count]
+    row = db.first("SELECT COUNT(*), COALESCE(MAX(mod), 0), COALESCE(SUM(mod), 0) FROM notes")
+    if not row:
+        return [0, 0, 0, chunk_count]
+    return [int(row[0]), int(row[1]), int(row[2]), int(chunk_count)]
+
+
+def _read_saved_fingerprint(manifest_path: str) -> list[int] | None:
+    if not os.path.exists(manifest_path):
+        return None
+    try:
+        with open(manifest_path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        fp = data.get("sourceFingerprint")
+        if isinstance(fp, list) and len(fp) == 4 and all(isinstance(x, int) for x in fp):
+            return fp
+    except Exception:
+        return None
+    return None
+
+
+def export_notes_background(
+    col: Collection, show_progress_override: bool | None = None
+) -> tuple[str, bool]:
+    """Runs in background thread (or silently before sync); returns (message, show_progress)."""
 
     config = mw.addonManager.getConfig(__name__)
     if not config:
         raise Exception("Add-on config not found.")
 
     chunk_count = int(config.get("export_notes_chunk_count", 10))
-    show_progress = bool(config.get("export_notes_show_progress", True))
+    show_progress = (
+        bool(config.get("export_notes_show_progress", True))
+        if show_progress_override is None
+        else show_progress_override
+    )
 
     db = col.db
     if not db:
@@ -24,6 +55,7 @@ def export_notes_background(col: Collection) -> tuple[str, bool]:
 
     profile_name = mw.pm.name
     media_dir = col.media.dir()
+    fingerprint = get_notes_fingerprint(col, chunk_count)
 
     note_ids = db.list("SELECT id FROM notes")
     total = len(note_ids)
@@ -123,6 +155,7 @@ def export_notes_background(col: Collection) -> tuple[str, bool]:
         "chunkCount": chunk_count,
         "chunks": manifest_chunks,
         "generatedAt": datetime.now().timestamp() * 1000,
+        "sourceFingerprint": fingerprint,
     }
 
     manifest_path = os.path.join(media_dir, "_kiku_notes_manifest.json")
@@ -161,3 +194,25 @@ def export_notes_json():
 
     op.failure(on_export_failed)
     op.run_in_background()
+
+
+def export_notes_if_changed(col: Collection) -> bool:
+    """Silently re-export notes cache only if notes changed since the last export."""
+    if not col or not col.db:
+        return False
+    config = mw.addonManager.getConfig(__name__) or {}
+    if not config.get("export_notes_on_sync", True):
+        return False
+
+    chunk_count = int(config.get("export_notes_chunk_count", 10))
+    manifest_path = os.path.join(col.media.dir(), "_kiku_notes_manifest.json")
+    current_fp = get_notes_fingerprint(col, chunk_count)
+    if current_fp[0] == 0:
+        return False
+
+    saved_fp = _read_saved_fingerprint(manifest_path)
+    if saved_fp == current_fp:
+        return False
+
+    export_notes_background(col, show_progress_override=False)
+    return True
