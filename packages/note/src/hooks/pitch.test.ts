@@ -109,4 +109,18 @@ describe("extractIpaEntries", () => {
     expect(extractIpaEntries(html)).toEqual(["/dræb/"]);
     expect(extractIpaEntries("<ul><li>(🇬🇧) /kʌlə/</li></ul>")).toEqual(["/kʌlə/"]);
   });
+
+  it("should strip Yomitan dictionary titles and split concatenated flag-prefixed IPAs", () => {
+    expect(
+      extractIpaEntries(
+        `<ul><li><i>(seth-oald-ipa (term))</i>🇺🇸 /ɡræsp/🇬🇧 /ɡrɑːsp/</li></ul>`,
+      ),
+    ).toEqual(["/ɡræsp/"]);
+    expect(
+      extractIpaEntries(`<i>(IPA)</i> (🇺🇸) /ɡræsp/(🇬🇧) /ɡrɑːsp/`),
+    ).toEqual(["/ɡræsp/"]);
+    expect(
+      extractIpaEntries(`(seth-oald-ipa (term))🇺🇸 /ɡræsp/🇬🇧 /ɡrɑːsp/`),
+    ).toEqual(["/ɡræsp/"]);
+  });
 });

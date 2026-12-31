@@ -50,8 +50,26 @@ function isUsIpaEntry(entry: string): boolean {
   return entry.includes("🇺🇸") || /\b(US|GA|GenAm|American)\b/i.test(entry);
 }
 
+function stripLeadingDictTitle(entry: string): string {
+  const trimmed = entry.trimStart();
+  if (!trimmed.startsWith("(")) return entry;
+
+  let depth = 0;
+  for (let i = 0; i < trimmed.length; i++) {
+    if (trimmed[i] === "(") depth++;
+    else if (trimmed[i] === ")") depth--;
+    if (depth === 0) {
+      const rest = trimmed.slice(i + 1).trimStart();
+      // Only strip if something remains after the title (avoid stripping lone "(US)")
+      if (rest.includes("/")) return rest;
+      break;
+    }
+  }
+  return entry;
+}
+
 function stripIpaFlagAndLabel(entry: string): string {
-  return entry
+  return stripLeadingDictTitle(entry)
     .replace(/[([]?\s*[\u{1F1E6}-\u{1F1FF}]{2}\s*[)\]]?:?\s*/gu, "")
     .replace(/[([]\s*(?:US|UK|GA|RP|GenAm|American|British|AU)\s*[)\]]\s*:?\s*/gi, "")
     .replace(/^(?:US|UK|GA|RP|GenAm|American|British|AU)\s*:\s*/i, "")
@@ -62,6 +80,14 @@ function stripIpaFlagAndLabel(entry: string): string {
 export function extractIpaEntries(html: string): string[] {
   if (!html) return [];
   const doc = parseHtml(html);
+
+  // Remove Yomitan dictionary title headers like <i>(seth-oald-ipa (term))</i>
+  for (const italic of Array.from(doc.body.querySelectorAll("i"))) {
+    const text = (italic.textContent ?? "").trim();
+    if (text.startsWith("(") && text.endsWith(")")) {
+      italic.remove();
+    }
+  }
 
   const listItems = Array.from(doc.body.querySelectorAll("li"));
   let rawEntries: string[];
@@ -74,14 +100,21 @@ export function extractIpaEntries(html: string): string[] {
     if (blockEls.length > 0) {
       rawEntries = blockEls.map((el) => el.textContent ?? "");
     } else {
-      const normalized = html.replace(/<br\s*\/?>/gi, "\n");
+      const normalized = doc.body.innerHTML.replace(/<br\s*\/?>/gi, "\n");
       const text = parseHtml(normalized).body.textContent ?? "";
       rawEntries = text.split(/\n+/);
     }
   }
 
+  // Split entries when multiple flag-prefixed IPAs are concatenated on one line
+  const splitEntries = rawEntries.flatMap((raw) =>
+    raw
+      .replace(/(?<=[^\s([])\s*(?=(?:[([]\s*)?[\u{1F1E6}-\u{1F1FF}]{2})/gu, "\n")
+      .split("\n"),
+  );
+
   const entries = unique(
-    rawEntries.map((entry) => entry.replace(/\s+/g, " ").trim()).filter(Boolean),
+    splitEntries.map((entry) => entry.replace(/\s+/g, " ").trim()).filter(Boolean),
   );
 
   const usEntries = entries.filter(isUsIpaEntry);
