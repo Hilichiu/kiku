@@ -21,3 +21,8 @@
   visibility: visible !important;
   opacity: 1 !important;
 }
+
+/* WebKit/iOS Safari fails to resolve attr() through Tailwind v4's --tw-content variable */
+.tooltip[data-tip]::before {
+  content: attr(data-tip);
+}
