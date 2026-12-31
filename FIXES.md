@@ -34,11 +34,17 @@ Custom patches maintained on this fork for **AnkiMobile 26.10.3 (iOS 26)** and *
   - Files: `packages/note/src/lazy/components/PictureModal.tsx`, `packages/note/src/lazy/components/AudioButtons.tsx`, `packages/note/src/hooks/transition.ts`
 - **Removed bottom-right external link icons (JPDB, Jisho, Google):**
   - `packages/note/src/lazy/components/Definition.tsx`
-- **English IPA pronunciation in `PitchPosition`:** On English cards (Latin text with no hiragana, katakana, or kanji in `Expression`), parses IPA entries from `PitchPosition` (`<li>`, `<div>`, `<p>`, `<br>`, or plain-text lines), keeps only the US pronunciation when present (falling back to remaining entries if no US entry exists), strips flag emojis and wrapping accent labels (e.g., `(🇺🇸) /dræb/` → `/dræb/`), deduplicates, and renders them centered in the existing `.pitch-field` slot below the word with `flex-wrap` support:
+- **English IPA pronunciation in `PitchPosition`:** On English cards (Latin text with no hiragana, katakana, or kanji in `Expression`), parses IPA entries from `PitchPosition` (`<li>`, `<div>`, `<p>`, `<br>`, or plain-text lines), strips Yomitan dictionary title headers (`<i>(...)</i>` and plain leading balanced `(...)` titles before `/`), splits concatenated flag-prefixed IPAs on the same line (e.g., `🇺🇸 /ɡræsp/🇬🇧 /ɡrɑːsp/`), keeps only the US pronunciation when present (falling back to remaining entries if no US entry exists), strips flag emojis and wrapping accent labels (e.g., `(🇺🇸) /dræb/` → `/dræb/`), deduplicates, and renders them centered in the existing `.pitch-field` slot below the word with `flex-wrap` support:
   - `packages/note/src/hooks/pitch.ts`
   - `packages/note/src/lazy/components/Pitches.tsx`
   - `packages/note/src/styles/components.css`
   - `packages/note/src/hooks/pitch.test.ts`
+- **AnkiMobile `data-tip` tooltips (Kiku Settings, Mod, Pitch):** Added an unlayered `.tooltip[data-tip]::before { content: attr(data-tip); }` rule so WebKit/iOS `WKWebView` renders tooltip text directly instead of failing to resolve `attr()` through Tailwind v4's `--tw-content` custom property (which showed an empty tooltip pill):
+  - `packages/note/src/styles/main.css`
+- **Silent change-gated notes cache auto-export on sync (Anki Desktop add-on):** Hooked `gui_hooks.sync_will_start` to check a lightweight SQLite fingerprint (`SELECT COUNT(*), COALESCE(MAX(mod), 0), COALESCE(SUM(mod), 0) FROM notes` + chunk count) stored as `"sourceFingerprint"` in `_kiku_notes_manifest.json`. Skips instantly when nothing changed (safe with periodic auto-sync addons; zero popups, zero disk writes, zero extra media uploads). When notes are added, edited, or deleted, runs a silent export (`show_progress_override=False`, no popup or toast) before sync starts so mobile receives the updated cache in that same sync. Manual menu exports keep their existing progress dialog and popup. Controlled by `"export_notes_on_sync"` (defaults to `true`):
+  - `packages/addon/src/export_notes.py`
+  - `packages/addon/src/hooks.py`
+  - `packages/addon/config.json`
 
 > **Safe for other platforms:** All AnkiMobile JS positioning and zoom guards are gated behind `isAnkiMobile`, and the toolbar toggle is gated behind `isAnkiDesktop`. AnkiDroid positioning/zoom behavior is unchanged.
 
@@ -71,17 +77,18 @@ Output files are written to `packages/note/dist/`:
 3. In **Anki Desktop**, run **Tools → Check Media**, then click **Sync**.
 4. In **AnkiMobile (iOS)**, tap **Sync**, then **force-quit and reopen** AnkiMobile once to clear any cached files.
 
-### macOS Top Toolbar Hide (Optional)
-1. Back up your existing `hooks.py` from `Kiku Note Manager`:
-   - macOS path: `~/Library/Application Support/Anki2/addons21/408592650/src/hooks.py`
-2. Copy `packages/addon/src/hooks.py` to that location.
+### macOS Add-on Patches (Toolbar Hide & Sync Auto-Export)
+1. Back up your existing `export_notes.py` and `hooks.py` from `Kiku Note Manager`:
+   - macOS path: `~/Library/Application Support/Anki2/addons21/408592650/src/`
+2. Copy `packages/addon/src/export_notes.py` and `packages/addon/src/hooks.py` to that location.
 3. **Fully quit (`Cmd+Q`) and reopen Anki Desktop.**
 
 ---
 
 ## How to Verify
-- **AnkiMobile:** Open **Kiku Settings** (gear icon) and check the commit hash under the **菊** logo. Tap an image (blur background + centered modal), pinch-zoom and pan inside the modal, zoom in before opening/closing the modal, zoom in before flipping a card (audio button stays pinned), switch to a long dictionary (no bottom-right external link icons), tap a kanji (small arrow), and check **Browse → Edit → Preview** (no infinite scroll).
+- **AnkiMobile:** Open **Kiku Settings** (gear icon), check the commit hash under the **菊** logo, and tap an `(i)` info icon (tooltip text renders instead of an empty pill). Tap an image (blur background + centered modal), pinch-zoom and pan inside the modal, zoom in before opening/closing the modal, zoom in before flipping a card (audio button stays pinned), switch to a long dictionary (no bottom-right external link icons), tap a kanji (small arrow), and check **Browse → Edit → Preview** (no infinite scroll).
 - **macOS:** Click an image during review—the top toolbar hides while the modal is open and reappears (or stays hidden if auto-hide is enabled) when closed, and top/bottom modal margins are even.
+- **Sync auto-export:** After restarting Anki Desktop, press **Sync** once (no popup appears) and confirm `_kiku_notes_manifest.json` contains `"sourceFingerprint"`. Pressing **Sync** again without editing notes leaves its modification timestamp unchanged; editing a note and syncing updates it silently.
 
 ## Notes
 - **Generate notes cache** in `Kiku Note Manager` is safe to run and will **not** overwrite these fixes.
@@ -89,4 +96,4 @@ Output files are written to `packages/note/dist/`:
 - Updating the **Kiku** note type via its built-in updater or updating the **Kiku Note Manager** add-on from AnkiWeb will overwrite these local patches; updating Anki Desktop itself will not.
 
 ## Rollback
-Copy your backed-up `_kiku*` files back into `collection.media/` (and `hooks.py` back into `addons21/408592650/src/`), then run **Tools → Check Media**, **Sync**, and restart Anki Desktop.
+Copy your backed-up `_kiku*` files back into `collection.media/` (and `export_notes.py` / `hooks.py` back into `addons21/408592650/src/`), then run **Tools → Check Media**, **Sync**, and restart Anki Desktop.
